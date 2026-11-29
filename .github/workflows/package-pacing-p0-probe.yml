@@ -560,6 +560,23 @@ jobs:
       - name: verify reviewed step refusal cause installed source before packaging
         if: inputs.os == '27'
         run: python3 "$GITHUB_WORKSPACE/ci-self/ci/step-refusal-cause/prebuild-gate.py" UniXNU
+      - name: install reviewed -13 origin probe (Branch B)
+        # P0 probe Branch B: on a render-pipeline creation failure whose error is
+        # VK_ERROR_UNKNOWN (-13), NativeBridgeMetalFrontend writes one type=33
+        # record chain per failure into frames.trace via tracePush (the type=20
+        # erec pattern): bridge-side call site, errno, full PSO key hash
+        # (FNV-1a over VS+FS+attachment formats+blend), and null_check=1 (the
+        # audit established the mesa160 tu_shader null-check is the only -13 in
+        # the pipeline-creation path). Stacks on 2A (its install refuses without
+        # the 2A-installed .mm). Rewrites exactly one framework source file,
+        # hash-asserted. Retires by deleting these steps (no other trace).
+        if: inputs.os == '27'
+        run: |
+          python3 "$GITHUB_WORKSPACE/ci-self/ci/probe-13-origin/install.py" UniXNU --check
+          python3 "$GITHUB_WORKSPACE/ci-self/ci/probe-13-origin/install.py" UniXNU
+      - name: verify reviewed -13 origin installed source before packaging
+        if: inputs.os == '27'
+        run: python3 "$GITHUB_WORKSPACE/ci-self/ci/probe-13-origin/prebuild-gate.py" UniXNU
       - name: verify final reviewed source digests before packaging
         if: inputs.os == '27'
         run: bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/ci-self/ci/steps/104-verify-final-reviewed-source-digests-before-packaging.sh"
@@ -599,6 +616,9 @@ jobs:
       - name: verify reviewed step refusal cause actual patched source
         if: always() && inputs.os == '27' && steps.package-build.outcome == 'success'
         run: python3 "$GITHUB_WORKSPACE/ci-self/ci/step-refusal-cause/artifact-gate.py" UniXNU/out/sheng/ipados-27.0.1-24A446/sheng_ipados27
+      - name: verify reviewed -13 origin actual patched source
+        if: always() && inputs.os == '27' && steps.package-build.outcome == 'success'
+        run: python3 "$GITHUB_WORKSPACE/ci-self/ci/probe-13-origin/artifact-gate.py" UniXNU/out/sheng/ipados-27.0.1-24A446/sheng_ipados27
       - name: verify packaged Metal bridge and embedded addon identity
         if: always() && inputs.os == '27' && steps.package-build.outcome == 'success'
         run: bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/ci-self/ci/steps/110-verify-packaged-metal-bridge-and-embedded-addon-identity.sh"
